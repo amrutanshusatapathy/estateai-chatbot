@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  # EstateAI Backend API
+  backend:
+    build: .
+    container_name: estateai-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - NODE_ENV=production
+      - PORT=8000
+      - WATSON_INTEGRATION_ID=${WATSON_INTEGRATION_ID}
+      - WATSON_SERVICE_INSTANCE_ID=${WATSON_SERVICE_INSTANCE_ID}
+      - ALLOWED_ORIGINS=http://localhost:3000,https://yourdomain.com
+    volumes:
+      - ./:/app
+      - /app/node_modules
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - estateai-network
+
+  # Optional: Nginx reverse proxy
+  nginx:
+    image: nginx:alpine
+    container_name: estateai-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./public:/usr/share/nginx/html:ro
+    depends_on:
+      - backend
+    networks:
+      - estateai-network
+
+networks:
+  estateai-network:
+    driver: bridge

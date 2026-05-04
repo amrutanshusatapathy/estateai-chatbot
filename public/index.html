@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>EstateAI — Property Finder</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --card: #161616;
+      --card2: #1e1e1e;
+      --gold: #c9a84c;
+      --gold2: #e8c97e;
+      --white: #f5f0e8;
+      --muted: #888;
+      --border: rgba(201,168,76,0.18);
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: 'DM Sans', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 0; opacity: 0.4;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 22px 60px;
+      background: rgba(13,13,13,0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: var(--gold);
+      letter-spacing: -0.5px;
+    }
+
+    .nav-logo span { color: var(--white); }
+
+    .nav-links { display: flex; gap: 36px; list-style: none; }
+    .nav-links a {
+      color: var(--muted); text-decoration: none;
+      font-size: 0.9rem; font-weight: 500;
+      letter-spacing: 0.5px;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--gold); }
+
+    .nav-cta {
+      background: var(--gold);
+      color: #0d0d0d;
+      border: none; border-radius: 6px;
+      padding: 10px 24px;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 600; font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .nav-cta:hover { background: var(--gold2); transform: translateY(-1px); }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center;
+      padding: 120px 40px 80px;
+      position: relative;
+      background-image: url('https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1920&q=80');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+    }
+
+    /* dark overlay on hero image */
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(13,13,13,0.75) 0%,
+        rgba(13,13,13,0.65) 50%,
+        rgba(13,13,13,0.92) 100%
+      );
+      z-index: 0;
+    }
+
+    /* make hero children sit above overlay */
+    .hero > * { position: relative; z-index: 1; }
+
+    /* background grid lines */
+    .hero::after {
+      content: '';
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(201,168,76,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(201,168,76,0.04) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(201,168,76,0.1);
+      border: 1px solid var(--border);
+      border-radius: 30px;
+      padding: 8px 20px;
+      font-size: 0.8rem; font-weight: 500;
+      color: var(--gold);
+      letter-spacing: 1px; text-transform: uppercase;
+      margin-bottom: 30px;
+      animation: fadeUp 0.6s ease both;
+    }
+
+    .hero-badge::before {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--gold);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.7); }
+    }
+
+    .hero h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(3rem, 7vw, 6rem);
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: -2px;
+      margin-bottom: 24px;
+      animation: fadeUp 0.6s 0.1s ease both;
+    }
+
+    .hero h1 em {
+      font-style: normal;
+      color: var(--gold);
+      position: relative;
+    }
+
+    .hero h1 em::after {
+      content: '';
+      position: absolute;
+      bottom: 4px; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--gold), transparent);
+      border-radius: 2px;
+    }
+
+    .hero p {
+      font-size: 1.15rem;
+      color: var(--muted);
+      max-width: 540px;
+      line-height: 1.7;
+      margin-bottom: 44px;
+      animation: fadeUp 0.6s 0.2s ease both;
+    }
+
+    .hero-btns {
+      display: flex; gap: 16px; flex-wrap: wrap; justify-content: center;
+      animation: fadeUp 0.6s 0.3s ease both;
+    }
+
+    .btn-primary {
+      background: var(--gold);
+      color: #0d0d0d;
+      border: none; border-radius: 8px;
+      padding: 16px 36px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem; font-weight: 700;
+      cursor: pointer; letter-spacing: 0.3px;
+      transition: all 0.2s;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .btn-primary:hover { background: var(--gold2); transform: translateY(-2px); box-shadow: 0 12px 40px rgba(201,168,76,0.3); }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 36px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem; font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-secondary:hover { border-color: var(--gold); color: var(--gold); }
+
+    /* ── STATS STRIP ── */
+    .stats-strip {
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 36px 60px;
+      display: flex; justify-content: center;
+      gap: 80px; flex-wrap: wrap;
+    }
+
+    .stat-item { text-align: center; }
+    .stat-item h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.2rem; font-weight: 900;
+      color: var(--gold);
+    }
+    .stat-item p { font-size: 0.85rem; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 1px; }
+
+    /* ── SECTION ── */
+    section { padding: 100px 60px; }
+
+    .section-label {
+      display: inline-block;
+      font-size: 0.75rem; font-weight: 600;
+      letter-spacing: 2px; text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -1px;
+      margin-bottom: 16px;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.7;
+      max-width: 500px;
+    }
+
+    /* ── FEATURES ── */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin-top: 60px;
+    }
+
+    .feature-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 30px;
+      transition: all 0.3s;
+      position: relative; overflow: hidden;
+    }
+
+    .feature-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--gold), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .feature-card:hover {
+      border-color: rgba(201,168,76,0.4);
+      transform: translateY(-4px);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+    .feature-card:hover::before { opacity: 1; }
+
+    .feature-icon {
+      font-size: 2.2rem;
+      margin-bottom: 20px;
+      display: block;
+    }
+
+    .feature-card h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.25rem;
+      margin-bottom: 12px;
+    }
+
+    .feature-card p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.65;
+    }
+
+    /* ── GALLERY ── */
+    .gallery-section { background: var(--bg); padding: 100px 60px; }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr 1fr;
+      grid-template-rows: 260px 260px;
+      gap: 16px;
+      margin-top: 60px;
+    }
+
+    .gallery-item {
+      border-radius: 16px;
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .gallery-item img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      transition: transform 0.5s ease;
+      display: block;
+    }
+
+    .gallery-item:hover img { transform: scale(1.06); }
+
+    .gallery-item .g-label {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      padding: 20px 20px 16px;
+      background: linear-gradient(to top, rgba(0,0,0,0.78), transparent);
+      color: #fff;
+      font-size: 0.88rem; font-weight: 600;
+      letter-spacing: 0.5px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.3s;
+    }
+
+    .gallery-item:hover .g-label { opacity: 1; transform: translateY(0); }
+
+    .gallery-item.tall { grid-row: span 2; }
+
+    .gallery-item .g-tag {
+      position: absolute; top: 14px; left: 14px;
+      background: rgba(201,168,76,0.9);
+      color: #0d0d0d;
+      font-size: 0.72rem; font-weight: 700;
+      padding: 4px 10px; border-radius: 4px;
+      letter-spacing: 0.5px; text-transform: uppercase;
+    }
+
+    @media (max-width: 768px) {
+      .gallery-grid {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto;
+      }
+      .gallery-item.tall { grid-row: span 1; height: 220px; }
+      .gallery-item { height: 180px; }
+    }
+
+    /* ── PROPERTIES ── */
+    .properties { background: var(--card); }
+
+    .properties-header {
+      display: flex; justify-content: space-between;
+      align-items: flex-end; margin-bottom: 50px;
+      flex-wrap: wrap; gap: 20px;
+    }
+
+    .filter-tabs {
+      display: flex; gap: 10px; flex-wrap: wrap;
+    }
+
+    .filter-tab {
+      padding: 8px 20px;
+      border-radius: 30px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem; font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .filter-tab.active, .filter-tab:hover {
+      background: var(--gold);
+      color: #0d0d0d;
+      border-color: var(--gold);
+    }
+
+    .properties-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
+    }
+
+    .prop-card {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      transition: all 0.3s;
+    }
+
+    .prop-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+      border-color: rgba(201,168,76,0.35);
+    }
+
+    .prop-img {
+      height: 240px;
+      position: relative; overflow: hidden;
+      background-color: #1a1a2e;
+    }
+
+    .prop-img::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(13,13,13,0.55), transparent);
+    }
+
+    .prop-img img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.5s ease;
+    }
+
+    .prop-card:hover .prop-img img { transform: scale(1.06); }
+
+    .prop-tag {
+      position: absolute; top: 16px; left: 16px;
+      background: var(--gold);
+      color: #0d0d0d;
+      font-size: 0.75rem; font-weight: 700;
+      padding: 5px 12px; border-radius: 4px;
+      letter-spacing: 0.5px; text-transform: uppercase;
+    }
+
+    .prop-body { padding: 24px; }
+
+    .prop-price {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.6rem; font-weight: 900;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+
+    .prop-name {
+      font-size: 1rem; font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .prop-loc {
+      font-size: 0.85rem; color: var(--muted);
+      margin-bottom: 18px;
+      display: flex; align-items: center; gap: 5px;
+    }
+
+    .prop-specs {
+      display: flex; gap: 16px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .spec {
+      display: flex; flex-direction: column; align-items: center;
+      flex: 1;
+      font-size: 0.82rem; color: var(--muted);
+      gap: 4px;
+    }
+
+    .spec strong { color: var(--white); font-size: 0.92rem; }
+
+    .prop-btn {
+      width: 100%; margin-top: 18px;
+      background: transparent;
+      color: var(--gold);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem; font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .prop-btn:hover {
+      background: var(--gold);
+      color: #0d0d0d;
+      border-color: var(--gold);
+    }
+
+    /* ── HOW IT WORKS ── */
+    .how-it-works { background: var(--bg); }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 30px;
+      margin-top: 60px;
+      position: relative;
+    }
+
+    .step {
+      text-align: center;
+      padding: 40px 24px;
+      position: relative;
+    }
+
+    .step-num {
+      font-family: 'Playfair Display', serif;
+      font-size: 4rem; font-weight: 900;
+      color: rgba(201,168,76,0.12);
+      line-height: 1;
+      margin-bottom: 20px;
+    }
+
+    .step-icon {
+      font-size: 2rem;
+      margin-bottom: 16px;
+      display: block;
+    }
+
+    .step h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.15rem;
+      margin-bottom: 10px;
+    }
+
+    .step p { color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
+
+    /* ── CTA SECTION ── */
+    .cta-section {
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      padding: 100px 40px;
+    }
+
+    .cta-section h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 900;
+      margin-bottom: 20px;
+      letter-spacing: -1px;
+    }
+
+    .cta-section p {
+      color: var(--muted); font-size: 1.05rem;
+      margin-bottom: 40px; max-width: 480px; margin-inline: auto;
+      line-height: 1.7;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      padding: 50px 60px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap; gap: 20px;
+    }
+
+    .footer-logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem; font-weight: 900;
+      color: var(--gold);
+    }
+
+    footer p { color: var(--muted); font-size: 0.85rem; }
+
+    .footer-links { display: flex; gap: 24px; }
+    .footer-links a {
+      color: var(--muted); text-decoration: none;
+      font-size: 0.85rem;
+      transition: color 0.2s;
+    }
+    .footer-links a:hover { color: var(--gold); }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .reveal {
+      opacity: 0; transform: translateY(30px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      nav { padding: 18px 24px; }
+      .nav-links { display: none; }
+      section { padding: 70px 24px; }
+      .stats-strip { padding: 36px 24px; gap: 40px; }
+      footer { padding: 40px 24px; flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-logo">Estate<span>AI</span></div>
+    <ul class="nav-links">
+      <li><a href="#features">Features</a></li>
+      <li><a href="#properties">Properties</a></li>
+      <li><a href="#how">How it Works</a></li>
+    </ul>
+    <button class="nav-cta" onclick="openChat()">Talk to EstateAI</button>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-badge">EstateAI — Property Finder</div>
+    <h1>Find Your<br/><em>Dream Home</em><br/>Instantly</h1>
+    <p>Chat with EstateAI. Tell it your budget, preferences and location — it finds the perfect property in seconds, not days.</p>
+    <div class="hero-btns">
+      <button class="btn-primary" onclick="openChat()">
+        <span>🏡</span> Ask EstateAI Now
+      </button>
+      <button class="btn-secondary" onclick="document.getElementById('properties').scrollIntoView({behavior:'smooth'})">
+        Browse Listings
+      </button>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <div class="stats-strip">
+    <div class="stat-item reveal">
+      <h3>2,400+</h3><p>Active Listings</p>
+    </div>
+    <div class="stat-item reveal">
+      <h3>98%</h3><p>Match Accuracy</p>
+    </div>
+    <div class="stat-item reveal">
+      <h3>24/7</h3><p>AI Availability</p>
+    </div>
+    <div class="stat-item reveal">
+      <h3>60 sec</h3><p>Avg Search Time</p>
+    </div>
+  </div>
+
+  <!-- FEATURES -->
+  <section id="features">
+    <div class="reveal">
+      <span class="section-label">What We Offer</span>
+      <h2 class="section-title">Everything You Need<br/>In One Conversation</h2>
+      <p class="section-sub">No forms, no waiting. Just chat with EstateAI — it handles the rest.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card reveal">
+        <span class="feature-icon">🤖</span>
+        <h3>AI Property Matching</h3>
+        <p>Describe what you want in plain language. EstateAI extracts your preferences and finds matching properties instantly from our database.</p>
+      </div>
+      <div class="feature-card reveal">
+        <span class="feature-icon">🧮</span>
+        <h3>EMI Calculator</h3>
+        <p>Ask "what's the EMI for this property?" and get instant calculations with current bank rates from SBI, HDFC, and ICICI.</p>
+      </div>
+      <div class="feature-card reveal">
+        <span class="feature-icon">📍</span>
+        <h3>Neighbourhood Intel</h3>
+        <p>Get nearby schools, hospitals, markets, and transport hubs for any property. Make informed decisions about location.</p>
+      </div>
+      <div class="feature-card reveal">
+        <span class="feature-icon">📅</span>
+        <h3>Visit Scheduling</h3>
+        <p>Book a property visit directly in the chat. Pick a time slot, and our agent confirms it and notifies the property manager.</p>
+      </div>
+      <div class="feature-card reveal">
+        <span class="feature-icon">✅</span>
+        <h3>RERA Verification</h3>
+        <p>Instantly check if a property is RERA registered and legally compliant — right inside the chat window.</p>
+      </div>
+      <div class="feature-card reveal">
+        <span class="feature-icon">👤</span>
+        <h3>Human Escalation</h3>
+        <p>Need to speak to an agent? The bot detects when you're ready and seamlessly connects you to a human property expert.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- GALLERY -->
+  <section class="gallery-section">
+    <div style="text-align:center;" class="reveal">
+      <span class="section-label">Property Showcase</span>
+      <h2 class="section-title">Homes Worth<br/>Falling In Love With</h2>
+      <p class="section-sub" style="margin:0 auto;">From cosy apartments to sprawling villas — EstateAI finds them all.</p>
+    </div>
+
+    <div class="gallery-grid reveal">
+
+      <!-- Tall left — Luxury Bungalow -->
+      <div class="gallery-item tall">
+        <img src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=900&q=80" alt="Luxury Bungalow"/>
+        <div class="g-tag">Bungalow</div>
+        <div class="g-label">🏡 Luxury Bungalow — Mohali</div>
+      </div>
+
+      <!-- Top middle — Modern Villa -->
+      <div class="gallery-item">
+        <img src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=600&q=80" alt="Modern Villa"/>
+        <div class="g-tag">Villa</div>
+        <div class="g-label">🏘 Modern Villa — Chandigarh</div>
+      </div>
+
+      <!-- Top right — Apartment exterior -->
+      <div class="gallery-item">
+        <img src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=600&q=80" alt="Apartment"/>
+        <div class="g-tag">Apartment</div>
+        <div class="g-label">🏢 Premium Flat — Ludhiana</div>
+      </div>
+
+      <!-- Bottom middle — Luxury interior -->
+      <div class="gallery-item">
+        <img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=600&q=80" alt="Luxury Interior"/>
+        <div class="g-tag">Interior</div>
+        <div class="g-label">🛋 Furnished Interior</div>
+      </div>
+
+      <!-- Bottom right — Pool villa -->
+      <div class="gallery-item">
+        <img src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=600&q=80" alt="Pool Villa"/>
+        <div class="g-tag">Premium</div>
+        <div class="g-label">🏊 Villa with Pool — Aerocity</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- PROPERTIES -->
+  <section id="properties" class="properties">
+    <div class="properties-header reveal">
+      <div>
+        <span class="section-label">Featured Listings</span>
+        <h2 class="section-title">Hot Properties This Week</h2>
+      </div>
+      <div class="filter-tabs">
+        <button class="filter-tab active" onclick="setFilter(this,'all')">All</button>
+        <button class="filter-tab" onclick="setFilter(this,'buy')">Buy</button>
+        <button class="filter-tab" onclick="setFilter(this,'rent')">Rent</button>
+        <button class="filter-tab" onclick="setFilter(this,'invest')">Invest</button>
+      </div>
+    </div>
+
+    <div class="properties-grid">
+      <div class="prop-card reveal" data-type="buy">
+        <div class="prop-img">
+          <img src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=600&q=80" alt="3BHK Apartment Chandigarh"/>
+          <div class="prop-tag">For Sale</div>
+        </div>
+        <div class="prop-body">
+          <div class="prop-price">₹78 Lakhs</div>
+          <div class="prop-name">Luxury 3 BHK Apartment</div>
+          <div class="prop-loc">📍 Sector 22, Chandigarh</div>
+          <div class="prop-specs">
+            <div class="spec"><strong>3</strong>Beds</div>
+            <div class="spec"><strong>2</strong>Baths</div>
+            <div class="spec"><strong>1450</strong>sq.ft</div>
+            <div class="spec"><strong>⭐ 4.8</strong>Rating</div>
+          </div>
+          <button class="prop-btn" onclick="openChatWithMessage('Tell me more about the 3BHK in Sector 22 Chandigarh')">Ask AI About This →</button>
+        </div>
+      </div>
+
+      <div class="prop-card reveal" data-type="rent">
+        <div class="prop-img">
+          <img src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=600&q=80" alt="2BHK Flat Ludhiana"/>
+          <div class="prop-tag">For Rent</div>
+        </div>
+        <div class="prop-body">
+          <div class="prop-price">₹18,000/mo</div>
+          <div class="prop-name">Furnished 2 BHK Flat</div>
+          <div class="prop-loc">📍 Model Town, Ludhiana</div>
+          <div class="prop-specs">
+            <div class="spec"><strong>2</strong>Beds</div>
+            <div class="spec"><strong>2</strong>Baths</div>
+            <div class="spec"><strong>1100</strong>sq.ft</div>
+            <div class="spec"><strong>⭐ 4.5</strong>Rating</div>
+          </div>
+          <button class="prop-btn" onclick="openChatWithMessage('I am interested in the 2BHK flat in Model Town Ludhiana')">Ask AI About This →</button>
+        </div>
+      </div>
+
+      <div class="prop-card reveal" data-type="invest">
+        <div class="prop-img">
+          <img src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=600&q=80" alt="4BHK Villa Mohali"/>
+          <div class="prop-tag">Investment</div>
+        </div>
+        <div class="prop-body">
+          <div class="prop-price">₹1.2 Crore</div>
+          <div class="prop-name">4 BHK Premium Villa</div>
+          <div class="prop-loc">📍 Aerocity, Mohali</div>
+          <div class="prop-specs">
+            <div class="spec"><strong>4</strong>Beds</div>
+            <div class="spec"><strong>3</strong>Baths</div>
+            <div class="spec"><strong>2800</strong>sq.ft</div>
+            <div class="spec"><strong>⭐ 4.9</strong>Rating</div>
+          </div>
+          <button class="prop-btn" onclick="openChatWithMessage('What is the ROI on the villa in Aerocity Mohali?')">Ask AI About This →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how" class="how-it-works" style="
+    background-image: url('https://images.unsplash.com/photo-1582407947304-fd86f28f56a9?auto=format&fit=crop&w=1920&q=80');
+    background-size: cover;
+    background-position: center;
+    position: relative;
+  ">
+    <div style="position:absolute;inset:0;background:rgba(13,13,13,0.91);z-index:0;"></div>
+    <div style="position:relative;z-index:1;">
+    <div style="text-align:center;" class="reveal">
+      <span class="section-label">The Process</span>
+      <h2 class="section-title">From Chat to Keys<br/>in 4 Simple Steps</h2>
+    </div>
+
+    <div class="steps">
+      <div class="step reveal">
+        <div class="step-num">01</div>
+        <span class="step-icon">💬</span>
+        <h3>Tell the AI What You Want</h3>
+        <p>Describe your ideal property in plain language — city, budget, BHK, amenities. No forms needed.</p>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">02</div>
+        <span class="step-icon">🔍</span>
+        <h3>AI Finds Matches</h3>
+        <p>EstateAI searches the entire listing database and returns the top matches in seconds, powered by IBM Watsonx Assistant.</p>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">03</div>
+        <span class="step-icon">📋</span>
+        <h3>Get Full Details</h3>
+        <p>Ask about EMI, neighbourhood, RERA status, or anything else. The AI answers everything instantly.</p>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">04</div>
+        <span class="step-icon">🤝</span>
+        <h3>Book a Visit</h3>
+        <p>Like a property? Schedule a site visit right inside the chat. Confirmation goes to your phone instantly.</p>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <div class="cta-section" style="
+    background-image: url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1920&q=80');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    position: relative;
+  ">
+    <div style="position:absolute;inset:0;background:rgba(13,13,13,0.82);z-index:0;"></div>
+    <div style="position:relative;z-index:1;">
+    <h2 class="reveal">Your Dream Home<br/>Is One Chat Away</h2>
+    <p class="reveal">Join thousands of home buyers who found their perfect property through EstateAI — Property Finder.</p>
+    <button class="btn-primary reveal" onclick="openChat()" style="margin:0 auto; display:inline-flex;">
+      <span>🏡</span> Start Free Search with EstateAI
+    </button>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">EstateAI</div>
+    <p>© 2025 EstateAI — Property Finder. Powered by IBM Watsonx Assistant.</p>
+    <div class="footer-links">
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+      <a href="#">Contact</a>
+    </div>
+  </footer>
+
+  <!-- ══════════════════════════════════════════
+       IBM WATSONX ASSISTANT CLASSIC WEB CHAT
+       Replace the 3 values below with your own
+       from Watson Assistant → Deploy → Web Chat
+  ══════════════════════════════════════════ -->
+  <script>
+    window.watsonAssistantChatOptions = {
+      integrationID:     "YOUR_INTEGRATION_ID",      // ← Paste from Watson
+      region:            "us-south",                  // ← Your region
+      serviceInstanceID: "YOUR_SERVICE_INSTANCE_ID", // ← Paste from Watson
+      onLoad: function(instance) {
+        // Custom theme to match the site
+        instance.updateCSSVariables({
+          'BASE_FONT_SIZE':           '15px',
+          'ACCENT_COLOR':             '#c9a84c',
+          'CARBON_GRAY_100':          '#0d0d0d',
+          'RECEIVE_MSG_BG_COLOR':     '#1e1e1e',
+          'SEND_MSG_BG_COLOR':        '#c9a84c',
+          'SEND_MSG_TEXT_COLOR':      '#0d0d0d',
+          'HEADER_BACKGROUND_COLOR':  '#161616',
+        });
+        instance.render();
+      }
+    };
+
+    setTimeout(function() {
+      const t = document.createElement('script');
+      t.src = "https://web-chat.global.assistant.watson.appdomain.cloud/versions/latest/WatsonAssistantChatEntry.js";
+      document.head.appendChild(t);
+    });
+
+    // Open chat widget
+    function openChat() {
+      if (window.WatsonAssistantChatInstance) {
+        window.WatsonAssistantChatInstance.openWindow();
+      } else {
+        alert("EstateAI is loading... Please paste your Integration ID and Service Instance ID in the script section of this HTML file.");
+      }
+    }
+
+    // Open chat with pre-filled message
+    function openChatWithMessage(msg) {
+      openChat();
+    }
+
+    // Filter tabs (visual only for demo)
+    function setFilter(el, type) {
+      document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+
+      document.querySelectorAll('.prop-card').forEach(card => {
+        if (type === 'all' || card.dataset.type === type) {
+          card.style.display = 'block';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    }
+
+    // Scroll reveal
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) { e.target.classList.add('visible'); }
+      });
+    }, { threshold: 0.12 });
+
+    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+  </script>
+
+</body>
+</html>
